@@ -62,7 +62,7 @@ function createCorsOptions() {
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "x-api-key", "x-user-id", "x-user-role"],
     optionsSuccessStatus: 204,
-    maxAge: 5
+    maxAge: 86400
   };
 }
 
@@ -207,7 +207,7 @@ function createApp() {
     });
   });
 
-  app.get("/api/public/reports/:shareToken", async (req, res) => {
+  app.get("/api/public/reports/:shareToken", apiLimiter, async (req, res) => {
     try {
       const { verifyShareToken } = require("./utils/shareToken");
       const { generateHtmlReport } = require("./services/reportGenerator");
@@ -220,7 +220,10 @@ function createApp() {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.status(200).send(html);
     } catch (error) {
-      return res.status(500).json({ error: "Failed to render shared report", reason: error.message });
+      return res.status(500).json({
+        error: "Failed to render shared report",
+        reason: process.env.NODE_ENV === "production" ? "Unable to render report" : error.message
+      });
     }
   });
 

@@ -1,3 +1,5 @@
+const { assertSafeTargetUrl } = require("../utils/urlSafety");
+
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -37,10 +39,10 @@ module.exports = function engagementConstraints(req, res, next) {
 
   let parsedUrl;
   try {
-    parsedUrl = new URL(targetUrl);
-  } catch (_error) {
-    return res.status(400).json({
-      error: "targetUrl must be a valid URL"
+    parsedUrl = assertSafeTargetUrl(targetUrl);
+  } catch (error) {
+    return res.status(error?.httpStatus || 400).json({
+      error: error?.httpStatus === 403 ? error.message : "targetUrl must be a valid HTTP/HTTPS URL"
     });
   }
 

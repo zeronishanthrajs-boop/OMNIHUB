@@ -510,6 +510,14 @@ router.delete("/", requireDb, async (req, res, next) => {
       return;
     }
 
+    const confirmationKey =
+      req.get("x-confirm-delete-all") || req.body?.confirmDeleteAll;
+    if (confirmationKey !== "DELETE_ALL_CONFIRMED") {
+      return res.status(400).json({
+        error: "Pass x-confirm-delete-all: DELETE_ALL_CONFIRMED header to confirm bulk deletion."
+      });
+    }
+
     const engagementIds = await Engagement.find({}, { _id: 1 }).lean();
     const ids = engagementIds.map((item) => item._id);
     if (ids.length === 0) {

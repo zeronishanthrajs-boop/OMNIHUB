@@ -86,7 +86,10 @@ module.exports = function authMiddleware(req, res, next) {
   const isValidApiKey =
     validApiKeys.size === 0
       ? Boolean(configuredApiKey && safeCompare(configuredApiKey, providedApiKey))
-      : Array.from(validApiKeys).some((key) => safeCompare(key, providedApiKey));
+      : Array.from(validApiKeys).reduce(
+          (matched, key) => Number(safeCompare(key, providedApiKey)) | matched,
+          0
+        ) === 1;
 
   if (!isValidApiKey) {
     logger.warn(
@@ -106,8 +109,7 @@ module.exports = function authMiddleware(req, res, next) {
     id: providedUserId,
     role: normalizedRole,
     // key references for future token/session validation hooks.
-    keyVersion: getPreviousJWTSecret() ? "rotated-grace" : "current",
-    sessionSecretPreview: maskSecret(getJWTSecret())
+    keyVersion: getPreviousJWTSecret() ? "rotated-grace" : "current"
   };
 
   next();

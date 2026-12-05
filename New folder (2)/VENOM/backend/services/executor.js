@@ -11,6 +11,7 @@ const {
 } = require("../tooling/vulnerabilityFeed");
 const { logger } = require("../config/logger");
 const { createNotApplicableResult } = require("../utils/scanErrors");
+const { assertSafeTargetUrl } = require("../utils/urlSafety");
 
 const execFileAsync = promisify(execFile);
 const SENSITIVE_HEADERS = [
@@ -196,6 +197,7 @@ async function fetchWithTimeout(targetUrl, timeoutMs, maxRedirects = 3) {
       redirects < maxRedirects
     ) {
       const nextUrl = new URL(location, currentUrl).toString();
+      assertSafeTargetUrl(nextUrl);
       redirectChain.push({ from: currentUrl, to: nextUrl, status: response.status });
       currentUrl = nextUrl;
       continue;
@@ -424,6 +426,7 @@ async function runZapBaselinePassive(targetUrl, timeoutSeconds) {
 }
 
 async function runTool(toolId, targetUrl) {
+  assertSafeTargetUrl(targetUrl);
   const tool = getTool(toolId);
   if (!tool) {
     const error = new Error(`Unsupported tool: ${toolId}`);

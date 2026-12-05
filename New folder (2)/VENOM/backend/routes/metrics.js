@@ -5,6 +5,7 @@ const Pattern = require("../models/Pattern");
 const Plan = require("../models/Plan");
 const ScoreHistory = require("../models/ScoreHistory");
 const requireDb = require("../middleware/requireDb");
+const { requireRole } = require("../middleware/rbac");
 const {
   computeJobSummary,
   computeDailyTrend,
@@ -16,7 +17,7 @@ const {
 
 const router = express.Router();
 
-router.get("/overview", requireDb, async (req, res, next) => {
+router.get("/overview", requireRole("admin", "operator", "owner"), requireDb, async (req, res, next) => {
   try {
     const days = Math.min(Number(req.query.days) || 28, 90);
     const trendDays = Math.min(Number(req.query.trendDays) || 14, 60);
@@ -24,13 +25,22 @@ router.get("/overview", requireDb, async (req, res, next) => {
     const start = new Date();
     start.setDate(start.getDate() - days);
 
-    const [engagements, jobs, patterns] = await Promise.all([
-      Engagement.find().lean(),
+    const [engagementStatusAgg, jobs, patterns] = await Promise.all([
+      Engagement.aggregate([
+        { $group: { _id: "$status", count: { $sum: 1 } } }
+      ]),
       ExecutionJob.find({
         createdAt: { $gte: start }
       }).lean(),
       Pattern.find().lean()
     ]);
+
+    const statusCounts = engagementStatusAgg.reduce((acc, row) => {
+      if (row && row._id) {
+        acc[row._id] = row.count;
+      }
+      return acc;
+    }, {});
 
     const jobSummary = computeJobSummary(jobs);
     const dailyTrend = computeDailyTrend(jobs, trendDays);
@@ -47,12 +57,12 @@ router.get("/overview", requireDb, async (req, res, next) => {
     );
 
     const engagementStatus = {
-      total: engagements.length,
-      draft: engagements.filter((item) => item.status === "draft").length,
-      running: engagements.filter((item) => item.status === "running").length,
-      paused: engagements.filter((item) => item.status === "paused").length,
-      completed: engagements.filter((item) => item.status === "completed").length,
-      failed: engagements.filter((item) => item.status === "failed").length
+      total: Object.values(statusCounts).reduce((sum, n) => sum + n, 0),
+      draft: statusCounts.draft || 0,
+      running: statusCounts.running || 0,
+      paused: statusCounts.paused || 0,
+      completed: statusCounts.completed || 0,
+      failed: statusCounts.failed || 0
     };
 
     const patternSummary = {

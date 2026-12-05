@@ -129,6 +129,15 @@ export async function POST(request: Request) {
     );
   }
 
+  if (process.env.NODE_ENV === "production" && configured.password === "password123") {
+    return NextResponse.json(
+      {
+        error: "Default login password must be changed before production deployment."
+      },
+      { status: 503 }
+    );
+  }
+
   let payload: LoginPayload;
 
   try {

@@ -27,9 +27,13 @@ type SessionUpdate = {
 
 declare global {
   var __venomDashboardMongoPromise: Promise<MongoClient> | undefined;
+  var __venomDashboardSessionTtlReady: boolean | undefined;
+  var __venomDashboardMemoryStore: Map<string, AuthSessionRecord> | undefined;
 }
 
-const memoryStore = new Map<string, AuthSessionRecord>();
+const memoryStore =
+  globalThis.__venomDashboardMemoryStore ??
+  (globalThis.__venomDashboardMemoryStore = new Map<string, AuthSessionRecord>());
 
 function getMongoUri() {
   const candidates = [
@@ -110,9 +114,18 @@ async function getSessionCollection() {
   if (!client) {
     return null;
   }
-  return client.db(getMongoDbName()).collection<AuthSessionRecord>(
+  const collection = client.db(getMongoDbName()).collection<AuthSessionRecord>(
     getMongoCollectionName()
   );
+  if (!globalThis.__venomDashboardSessionTtlReady) {
+    globalThis.__venomDashboardSessionTtlReady = true;
+    collection
+      .createIndex({ refreshExpiresAt: 1 }, { expireAfterSeconds: 0 })
+      .catch(() => {
+        globalThis.__venomDashboardSessionTtlReady = false;
+      });
+  }
+  return collection;
 }
 
 export async function saveSessionRecord(record: AuthSessionRecord) {

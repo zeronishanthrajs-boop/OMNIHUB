@@ -2,7 +2,13 @@ import crypto from "node:crypto";
 
 import { AUTH_COOKIE_MAX_AGE_SECONDS } from "@/lib/authConstants";
 
-const revokedTokenHashes = new Map<string, number>();
+declare global {
+  var __venomRevokedTokenHashes: Map<string, number> | undefined;
+}
+
+const revokedTokenHashes =
+  globalThis.__venomRevokedTokenHashes ??
+  (globalThis.__venomRevokedTokenHashes = new Map<string, number>());
 
 function hashToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");

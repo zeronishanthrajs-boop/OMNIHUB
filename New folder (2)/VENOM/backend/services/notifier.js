@@ -1,3 +1,5 @@
+const { assertSafeTargetUrl } = require("../utils/urlSafety");
+
 function redact(value, visible = 4) {
   const text = String(value || "");
   if (!text) {
@@ -26,6 +28,10 @@ async function sendSlackAlert(message, options = {}) {
       reason: "slack_webhook_not_configured"
     };
   }
+  assertSafeTargetUrl(webhook, {
+    allowHttp: process.env.NODE_ENV !== "production",
+    allowPrivateInTest: true
+  });
 
   const findings = Array.isArray(options.findings) ? options.findings : [];
   const highPriority = findings.filter(isHighPriorityFinding);
@@ -156,7 +162,11 @@ async function createJiraTicket(finding, engagementName = "VENOM Engagement") {
     }
   };
 
-  const endpoint = `${baseUrl.replace(/\/$/, "")}/rest/api/3/issue`;
+  const parsedBase = assertSafeTargetUrl(baseUrl, {
+    allowHttp: process.env.NODE_ENV !== "production",
+    allowPrivateInTest: true
+  });
+  const endpoint = `${parsedBase.origin}${parsedBase.pathname.replace(/\/$/, "")}/rest/api/3/issue`;
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {

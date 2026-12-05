@@ -10,13 +10,30 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
   : "script-src 'self' 'unsafe-inline'";
 
+const backendOrigin = (() => {
+  const raw =
+    process.env.VENOM_BACKEND_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_VENOM_API_BASE_URL?.trim() ||
+    "";
+  if (!raw) return "";
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return "";
+  }
+})();
+
+const connectSrc = isDev
+  ? "connect-src 'self' https: http: ws: wss:"
+  : `connect-src 'self'${backendOrigin ? ` ${backendOrigin}` : ""} wss:`;
+
 const cspHeader = [
   "default-src 'self'",
   scriptSrc,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data: https:",
   "img-src 'self' data: https: blob:",
-  "connect-src 'self' https: http: ws: wss:",
+  connectSrc,
   "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

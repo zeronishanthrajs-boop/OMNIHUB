@@ -318,7 +318,10 @@ function parseRealToolOutput(toolId, stdout, stderr) {
   };
 }
 
+const { assertSafeTargetUrl } = require("../utils/urlSafety");
+
 async function executeRealTool(toolId, targetUrl, timeoutSeconds) {
+  assertSafeTargetUrl(targetUrl);
   const tool = REAL_TOOL_REGISTRY[toolId];
   if (!tool) {
     const error = new Error(`Unknown real tool: ${toolId}`);

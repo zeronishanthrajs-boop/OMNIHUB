@@ -1,4 +1,6 @@
-const DEFAULT_GEMINI_MODEL = "gemini-1.5-flash";
+const { assertSafeTargetUrl } = require("../utils/urlSafety");
+
+const DEFAULT_GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-2.0-flash").trim() || "gemini-2.0-flash";
 
 function normalizeModel(value) {
   const model = String(value || DEFAULT_GEMINI_MODEL).trim();
@@ -42,10 +44,14 @@ async function callGeminiText({
   }
 
   const resolvedModel = normalizeModel(model);
-  const baseUrl = String(
+  const rawBaseUrl = String(
     process.env.GEMINI_API_BASE_URL || "https://generativelanguage.googleapis.com/v1beta"
   ).replace(/\/+$/g, "");
-  const url = `${baseUrl}/models/${encodeURIComponent(
+  assertSafeTargetUrl(rawBaseUrl, {
+    allowHttp: process.env.NODE_ENV !== "production",
+    allowPrivateInTest: true
+  });
+  const url = `${rawBaseUrl}/models/${encodeURIComponent(
     resolvedModel
   )}:generateContent?key=${encodeURIComponent(key)}`;
 

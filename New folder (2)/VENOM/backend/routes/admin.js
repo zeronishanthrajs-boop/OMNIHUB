@@ -239,7 +239,9 @@ router.post("/fix-draft-statuses", requireRole("admin", "owner"), requireDb, asy
       ...result
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({
+      error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message
+    });
   }
 });
 
@@ -251,7 +253,9 @@ router.post("/fix-tool-whitelists", requireRole("admin", "owner"), requireDb, as
       ...result
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({
+      error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message
+    });
   }
 });
 
@@ -263,7 +267,9 @@ router.post("/fix-orphaned-jobs", requireRole("admin", "owner"), requireDb, asyn
       ...result
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({
+      error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message
+    });
   }
 });
 
@@ -279,7 +285,9 @@ router.post(
         ...result
       });
     } catch (err) {
-      return res.status(500).json({ error: err.message });
+      return res.status(500).json({
+      error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message
+    });
     }
   }
 );
@@ -308,7 +316,10 @@ router.post("/fix-all", requireRole("admin", "owner"), requireDb, async (_req, r
       results
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message, partialResults: results });
+    return res.status(500).json({
+      error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message,
+      partialResults: results
+    });
   }
 });
 
@@ -354,7 +365,9 @@ router.get("/health", requireRole("admin", "owner"), requireDb, async (_req, res
       healthy: draftCount === 0 && orphanedJobs === 0 && emptyWhitelists === 0
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({
+      error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message
+    });
   }
 });
 

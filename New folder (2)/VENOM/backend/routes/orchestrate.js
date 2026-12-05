@@ -1,5 +1,6 @@
 const express = require("express");
 const requireDb = require("../middleware/requireDb");
+const { requireRole } = require("../middleware/rbac");
 const { logger } = require("../config/logger");
 const {
   orchestrateSingle,
@@ -14,11 +15,11 @@ function isTruthy(value) {
   return ["1", "true", "yes", "on"].includes(normalized);
 }
 
-router.get("/status", requireDb, (_req, res) => {
+router.get("/status", requireRole("admin", "owner"), requireDb, (_req, res) => {
   return res.status(200).json(getOrchestratorStatus());
 });
 
-router.get("/health", requireDb, (_req, res) => {
+router.get("/health", requireRole("admin", "owner"), requireDb, (_req, res) => {
   const status = getOrchestratorStatus();
   return res.status(200).json({
     ok: true,
@@ -36,7 +37,7 @@ function sendHttpError(res, error) {
   });
 }
 
-router.post("/", requireDb, async (req, res, next) => {
+router.post("/", requireRole("admin", "operator", "owner"), requireDb, async (req, res, next) => {
   try {
     const { engagementIds } = req.body || {};
     const result = await orchestrateMultiple(
@@ -57,7 +58,7 @@ router.post("/", requireDb, async (req, res, next) => {
   }
 });
 
-router.post("/:engagementId", requireDb, async (req, res, next) => {
+router.post("/:engagementId", requireRole("admin", "operator", "owner"), requireDb, async (req, res, next) => {
   try {
     const engagementId = String(req.params.engagementId || "").trim();
     if (!engagementId) {
